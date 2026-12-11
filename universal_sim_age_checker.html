@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Universal SIM Age Checker</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 16px;background:linear-gradient(145deg,#0b1220,#172b3c);color:#f8fafc;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;display:grid;place-items:center}
+main{width:min(100%,440px);background:#182638;border:1px solid #34465b;border-radius:24px;padding:26px;box-shadow:0 22px 70px #0006}
+.logo{font-size:32px}
+h1{font-size:25px;margin:8px 0}
+.sub{color:#b7c5d5;margin:0 0 24px;line-height:1.5}
+label{display:block;font-size:14px;font-weight:650;margin:16px 0 7px}
+input,select,button{width:100%;min-height:48px;border-radius:12px;border:1px solid #465a70;padding:12px 14px;font:inherit}
+input,select{background:#0e1a29;color:#fff}
+button{margin-top:20px;background:#22c55e;color:#062313;border:0;font-weight:800;cursor:pointer}
+button:active{transform:scale(.99)}
+.hint{font-size:12px;color:#aab9c9;line-height:1.5;margin-top:8px}
+.result{display:none;margin-top:20px;padding:18px;border-radius:16px;background:#0e1a29;border:1px solid #3b5269}
+.result h2{margin:0 0 8px;font-size:28px}
+.result p{margin:7px 0;color:#d1dbe6}
+.error{color:#fca5a5}
+.notice{margin-top:20px;padding:13px;border-radius:12px;background:#302a19;color:#f6dfaa;font-size:12px;line-height:1.5}
+footer{text-align:center;color:#91a3b7;font-size:11px;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">📱</div>
+  <h1>Universal SIM Age Checker</h1>
+  <p class="sub">Calculate how long an Indian mobile connection has been active.</p>
+
+  <form id="checker">
+    <label for="mobile">Indian mobile number</label>
+    <input id="mobile" type="tel" inputmode="numeric" maxlength="10"
+      placeholder="10-digit mobile number" autocomplete="tel-national" required>
+    <div class="hint">Your number is checked only in this browser; it is not sent anywhere.</div>
+
+    <label for="operator">Mobile operator</label>
+    <select id="operator">
+      <option value="">Select operator</option>
+      <option>Jio</option><option>Airtel</option><option>Vi</option>
+      <option>BSNL</option><option>MTNL</option><option>Other</option>
+    </select>
+
+    <label for="activation">Original activation date</label>
+    <input id="activation" type="date" required>
+    <button type="submit">Calculate SIM age</button>
+  </form>
+
+  <section id="result" class="result" aria-live="polite"></section>
+
+  <div class="notice">
+    <strong>Important:</strong> This calculator does not look up private telecom records.
+    A phone number alone cannot reveal its verified activation date. Enter the date from
+    your SIM documents, welcome SMS, or another reliable record. Porting to another
+    operator may have a different date from the number's original activation.
+  </div>
+  <footer>Works locally on your phone • No account or OTP required</footer>
+</main>
+<script>
+const form = document.getElementById('checker');
+const dateInput = document.getElementById('activation');
+const result = document.getElementById('result');
+const today = new Date();
+const localToday = new Date(today.getTime() - today.getTimezoneOffset()*60000)
+  .toISOString().slice(0,10);
+dateInput.max = localToday;
+
+form.addEventListener('submit', function(event) {
+  event.preventDefault();
+  const mobile = document.getElementById('mobile').value.trim();
+  const operator = document.getElementById('operator').value || 'Not specified';
+  const activation = dateInput.value;
+
+  if (!/^[6-9]\d{9}$/.test(mobile)) {
+    showError('Enter a valid 10-digit Indian mobile number.');
+    return;
+  }
+  if (!activation) {
+    showError('Please enter the activation date.');
+    return;
+  }
+
+  const start = new Date(activation + 'T00:00:00');
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (Number.isNaN(start.getTime()) || start > end) {
+    showError('Please enter a valid date that is not in the future.');
+    return;
+  }
+
+  let years = end.getFullYear() - start.getFullYear();
+  let months = end.getMonth() - start.getMonth();
+  let days = end.getDate() - start.getDate();
+  if (days < 0) {
+    months--;
+    days += new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+  }
+  if (months < 0) { years--; months += 12; }
+  const totalDays = Math.floor((end - start) / 86400000);
+
+  result.style.display = 'block';
+  result.innerHTML = `
+    <p>SIM age · ${escapeHTML(operator)}</p>
+    <h2>${years} years, ${months} months, ${days} days</h2>
+    <p><strong>${totalDays.toLocaleString('en-IN')}</strong> total days</p>
+    <p>Entered activation date: ${escapeHTML(start.toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'}))}</p>
+    <p>Number ending: ••••••${escapeHTML(mobile.slice(-4))}</p>
+    <div class="hint">Calculated from the date you entered; not independently verified by the operator.</div>`;
+});
+function showError(message) {
+  result.style.display = 'block';
+  result.innerHTML = '<p class="error">' + escapeHTML(message) + '</p>';
+}
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+</script>
+</body>
+</html>
